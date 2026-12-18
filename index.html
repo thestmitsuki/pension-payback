@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070908">
+  <meta name="description" content="回本 / BREAKEVEN：养老金回本计算器。用六个变量，算一算你缴的养老金几岁才能领回来。黑色幽默，严肃算术。">
+  <title>回本 / BREAKEVEN — 养老金回本计算器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070908'/%3E%3Ccircle cx='32' cy='32' r='25' fill='none' stroke='%233ecfa4' stroke-width='2'/%3E%3Cpath d='M23 19h18M23 45h18M26 19c0 7 6 9 6 13s-6 6-6 13M38 19c0 7-6 9-6 13s6 6 6 13' fill='none' stroke='%23f2ecdf' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="page">
+    <a class="skip-link" href="#console">跳到测算</a>
+
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient__grid"></div>
+      <div class="aura" id="aura"></div>
+    </div>
+
+    <header class="topbar" id="top">
+      <div class="topbar__inner wrap">
+        <a class="brand" href="#top" aria-label="回本 BREAKEVEN，回到页首">
+          <svg class="brand__seal" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-opacity=".32"/>
+            <circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="1 3.2"/>
+            <path d="M14 11.5h12M14 28.5h12M16 11.5c0 5.1 4 6.9 4 8.5s-4 3.4-4 8.5M24 11.5c0 5.1-4 6.9-4 8.5s4 3.4 4 8.5" fill="none" stroke="var(--emerald)" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="20" cy="20" r="1.4" fill="var(--amber)"/>
+          </svg>
+          <span class="brand__word">
+            <span class="brand__zh">回本</span>
+            <span class="brand__en">BREAKEVEN</span>
+          </span>
+        </a>
+
+        <div class="ticker" aria-hidden="true">
+          <div class="ticker__track" id="ticker-track">
+            <div class="ticker__group" data-ticker-group></div>
+            <div class="ticker__group" data-ticker-group></div>
+          </div>
+        </div>
+
+        <div class="topbar__right">
+          <div class="topbar__meta">
+            <span class="topbar__model">MODEL / YK-2026</span>
+            <span class="topbar__sep" aria-hidden="true"></span>
+            <time id="today-label" datetime="2026-12-18">2026.12.18</time>
+          </div>
+          <button class="btn btn--small btn--solid" type="button" data-open-bill>
+            <span>命运账单</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="topbar__progress" aria-hidden="true"><span id="scroll-progress"></span></div>
+    </header>
+
+    <main id="main">
+      <noscript>
+        <p class="noscript wrap">本计算器需要启用 JavaScript 才能实时计算、绘制图表与生成账单。所有代码都在本机运行，不联网、不上传任何内容。</p>
+      </noscript>
+
+      <!-- 首屏：标题 + 终端 -->
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero__head">
+          <div class="hero__kicker">
+            <span class="hero__issue">养老金回本测算 · 个人版</span>
+            <span class="hero__kicker-en">A CALCULATOR FOR YOUR REMAINING LIFE</span>
+          </div>
+          <div class="hero__main">
+            <h1 class="hero__title" id="hero-title">
+              <span class="hero__line">你交的养老金，</span>
+              <span class="hero__line">几岁<span class="hero__accent">回本</span>？</span>
+            </h1>
+            <div class="hero__aside">
+              <p class="hero__sub">
+                <span class="hero__sub-zh">养老金回本计算器</span>
+                <span class="hero__sub-en">A calculator for your remaining life</span>
+              </p>
+              <p class="hero__joke">退休不是终点，回本才是。<br>精算师只负责算术，不负责安慰。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="console" id="console">
+          <span class="corner corner--tl" aria-hidden="true"></span>
+          <span class="corner corner--tr" aria-hidden="true"></span>
+          <span class="corner corner--bl" aria-hidden="true"></span>
+          <span class="corner corner--br" aria-hidden="true"></span>
+
+          <div class="console__result result" id="result-card" data-state="ok" data-tone="ok">
+            <div class="result__top">
+              <p class="eyebrow result__overline">
+                <span id="result-label-zh">回本年龄</span>
+                <i id="result-label-en">/ BREAKEVEN AGE</i>
+              </p>
+              <span class="chip" id="status-chip" data-tone="ok">
+                <span class="chip__dot" aria-hidden="true"></span>
+                <span id="status-text">寿终前 8.3 年回本</span>
+              </span>
+            </div>
+
+            <div class="result__figure" id="result-figure">
+              <span class="result__value" id="result-value">73.8</span>
+              <span class="result__unit" id="result-unit">岁</span>
+            </div>
+
+            <p class="result__sub" id="result-sub">60 岁退休，约 <strong>13.8 年</strong>后回本；预期寿命 82.0 岁，<strong>盈余 8.3 年</strong>。</p>
+
+            <div class="result__ai" id="ai-tag">
+              <span class="tag tag--alert"><span class="tag__dot" aria-hidden="true"></span>38 岁被 AI 优化 · 少缴 ¥580,800</span>
+            </div>
+
+            <div class="result__actions">
+              <button class="btn btn--primary" type="button" data-open-bill>
+                <span>生成命运账单</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <a class="link-quiet" href="#curves">先看曲线<span aria-hidden="true"> ↓</span></a>
+            </div>
+          </div>
+
+          <div class="console__controls">
+            <div class="controls__head">
+              <p class="eyebrow">调整变量 <i>/ YOUR VARIABLES</i></p>
+              <button class="btn-reset" id="reset-btn" type="button" aria-label="重置为默认值">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.8v2.7h-2.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>重置</span>
+              </button>
+            </div>
+
+            <form class="fields" id="calc-form" novalidate aria-label="养老金回本测算变量">
+              <div class="field" data-field="age">
+                <div class="field__top">
+                  <label class="field__label" for="in-age"><span class="field__zh">当前年龄</span><span class="field__en">CURRENT AGE</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="age" aria-label="当前年龄减少 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-age" data-input="age" type="number" inputmode="numeric" min="25" max="55" step="1" value="30" autocomplete="off" spellcheck="false" aria-describedby="hint-age">
+                      <span class="stepper__unit">岁</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="age" aria-label="当前年龄增加 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-age" data-range="age" type="range" min="25" max="55" step="1" value="30" aria-label="当前年龄滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">25</span><span class="field__hint" id="hint-age">距退休 30 年</span><span class="field__bound" aria-hidden="true">55</span></div>
+              </div>
+
+              <div class="field" data-field="monthly">
+                <div class="field__top">
+                  <label class="field__label" for="in-monthly"><span class="field__zh">每月缴费</span><span class="field__en">YOU + EMPLOYER</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="monthly" aria-label="每月缴费减少 50 元"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-monthly" data-input="monthly" type="number" inputmode="numeric" min="500" max="8000" step="50" value="2200" autocomplete="off" spellcheck="false" aria-describedby="hint-monthly">
+                      <span class="stepper__unit">元/月</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="monthly" aria-label="每月缴费增加 50 元"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-monthly" data-range="monthly" type="range" min="500" max="8000" step="50" value="2200" aria-label="每月缴费总额滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">500</span><span class="field__hint" id="hint-monthly">个人 + 单位 · 年缴 ¥26,400</span><span class="field__bound" aria-hidden="true">8,000</span></div>
+              </div>
+
+              <div class="field" data-field="retireAge">
+                <div class="field__top">
+                  <label class="field__label" for="in-retireAge"><span class="field__zh">退休年龄</span><span class="field__en">RETIREMENT AGE</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="retireAge" aria-label="退休年龄减少 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-retireAge" data-input="retireAge" type="number" inputmode="numeric" min="50" max="70" step="1" value="60" autocomplete="off" spellcheck="false" aria-describedby="hint-retireAge">
+                      <span class="stepper__unit">岁</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="retireAge" aria-label="退休年龄增加 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-retireAge" data-range="retireAge" type="range" min="50" max="70" step="1" value="60" aria-label="退休年龄滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">50</span><span class="field__hint" id="hint-retireAge">缴费期 30 年</span><span class="field__bound" aria-hidden="true">70</span></div>
+              </div>
+
+              <div class="field" data-field="pension">
+                <div class="field__top">
+                  <label class="field__label" for="in-pension"><span class="field__zh">退休后月领</span><span class="field__en">MONTHLY PENSION</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="pension" aria-label="退休后月领减少 100 元"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-pension" data-input="pension" type="number" inputmode="numeric" min="1000" max="20000" step="100" value="4800" autocomplete="off" spellcheck="false" aria-describedby="hint-pension">
+                      <span class="stepper__unit">元/月</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="pension" aria-label="退休后月领增加 100 元"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-pension" data-range="pension" type="range" min="1000" max="20000" step="100" value="4800" aria-label="退休后每月领取金额滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">1,000</span><span class="field__hint" id="hint-pension">名义年领 ¥57,600</span><span class="field__bound" aria-hidden="true">20,000</span></div>
+              </div>
+
+              <div class="field" data-field="life">
+                <div class="field__top">
+                  <label class="field__label" for="in-life"><span class="field__zh">预期寿命</span><span class="field__en">LIFE EXPECTANCY</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="life" aria-label="预期寿命减少 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-life" data-input="life" type="number" inputmode="numeric" min="60" max="100" step="1" value="82" autocomplete="off" spellcheck="false" aria-describedby="hint-life">
+                      <span class="stepper__unit">岁</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="life" aria-label="预期寿命增加 1 岁"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-life" data-range="life" type="range" min="60" max="100" step="1" value="82" aria-label="预期寿命滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">60</span><span class="field__hint" id="hint-life">退休后 22 年</span><span class="field__bound" aria-hidden="true">100</span></div>
+              </div>
+
+              <div class="field" data-field="aiYears">
+                <div class="field__top">
+                  <label class="field__label" for="in-aiYears"><span class="field__zh">距 AI 优化</span><span class="field__en">YEARS TO AUTOMATION</span></label>
+                  <div class="stepper">
+                    <button class="stepper__btn" type="button" data-step="-1" data-field="aiYears" aria-label="距 AI 优化减少 1 年"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                    <div class="stepper__value">
+                      <input class="stepper__input" id="in-aiYears" data-input="aiYears" type="number" inputmode="numeric" min="0" max="40" step="1" value="8" autocomplete="off" spellcheck="false" aria-describedby="hint-aiYears">
+                      <span class="stepper__unit">年</span>
+                    </div>
+                    <button class="stepper__btn" type="button" data-step="1" data-field="aiYears" aria-label="距 AI 优化增加 1 年"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6h7M6 2.5v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                  </div>
+                </div>
+                <input class="range" id="range-aiYears" data-range="aiYears" type="range" min="0" max="40" step="1" value="8" aria-label="距离被 AI 优化的年数滑块">
+                <div class="field__foot"><span class="field__bound" aria-hidden="true">0</span><span class="field__hint" id="hint-aiYears">第 8 年 · 38 岁被优化</span><span class="field__bound" aria-hidden="true">40</span></div>
+              </div>
+            </form>
+
+            <div class="presets-wrap">
+              <div class="presets__head">
+                <p class="eyebrow presets__label">情景预设 <i>/ SCENARIOS</i></p>
+                <p class="presets__note">重置其余变量 · 平滑赋值</p>
+              </div>
+              <div class="presets" id="presets" role="group" aria-label="情景预设"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 读数 -->
+      <section class="section figures wrap" id="figures" aria-labelledby="figures-title">
+        <header class="section-head section-head--figures">
+          <div class="section-head__main">
+            <p class="eyebrow">读数 <i>/ THE FIGURES</i></p>
+            <h2 id="figures-title">账单上的五个数。</h2>
+          </div>
+          <p class="section-head__note">全部由当前六个变量实时推导。看着像判决书，其实只是除法。</p>
+        </header>
+
+        <div class="figures__grid">
+          <article class="figure figure--paid">
+            <p class="figure__label"><span class="figure__idx" aria-hidden="true">01</span>累计缴费 <i>/ PAID IN</i></p>
+            <p class="figure__value" id="fig-paid">¥211,200</p>
+            <p class="figure__sub" id="fig-paid-sub">按 8 年缴费 · 缴满 30 年：¥792,000</p>
+          </article>
+          <article class="figure figure--monthly">
+            <p class="figure__label"><span class="figure__idx" aria-hidden="true">02</span>折后月领 <i>/ MONTHLY</i></p>
+            <p class="figure__value" id="fig-monthly">¥1,280</p>
+            <p class="figure__sub" id="fig-monthly-sub">名义月领 ¥4,800 · 折至 27%</p>
+          </article>
+          <article class="figure figure--payback">
+            <p class="figure__label"><span class="figure__idx" aria-hidden="true">03</span>回本所需 <i>/ YEARS</i></p>
+            <p class="figure__value" id="fig-payback">13.8 年</p>
+            <p class="figure__sub" id="fig-payback-sub">自 60 岁退休起算</p>
+          </article>
+          <article class="figure figure--margin" id="fig-margin-cell" data-tone="ok">
+            <p class="figure__label"><span class="figure__idx" aria-hidden="true">04</span>距预期寿命 <i>/ MARGIN</i></p>
+            <p class="figure__value" id="fig-margin">+8.3 年</p>
+            <p class="figure__sub" id="fig-margin-sub"><span class="mini-chip" id="fig-margin-chip" data-tone="ok">盈余</span> 预期寿命 82.0 岁</p>
+          </article>
+          <article class="figure figure--ai" id="fig-ai-cell" data-tone="alert">
+            <p class="figure__label"><span class="figure__idx" aria-hidden="true">05</span>少缴 / 回本推迟 <i>/ AI EFFECT</i></p>
+            <p class="figure__value" id="fig-ai">¥580,800</p>
+            <p class="figure__sub" id="fig-ai-sub">少缴 · 回本推迟 10.1 年*</p>
+          </article>
+        </div>
+        <p class="figures__foot">* 回本推迟按“少缴但仍足额月领”的账面口径计算。按本模型，少缴与折后月领同比例缩水，AI 优化本身不改变回本年龄（与 aiYears = 0 相比）。</p>
+      </section>
+
+      <!-- 对照图 + 判词 -->
+      <section class="section curves wrap" id="curves" aria-labelledby="curves-title">
+        <header class="section-head">
+          <div class="section-head__index" aria-hidden="true">01</div>
+          <div class="section-head__main">
+            <p class="eyebrow">对照 <i>/ THE TWO CURVES</i></p>
+            <h2 id="curves-title">两条曲线，<em>一次交接</em>。</h2>
+          </div>
+          <p class="section-head__note">一条先涨后平，一条从退休开始追。交点落在哪一岁，哪一岁就是回本。</p>
+        </header>
+
+        <div class="curves__grid">
+          <figure class="chart-card" aria-labelledby="chart-title">
+            <div class="chart-card__head">
+              <div>
+                <p class="eyebrow">累计缴费 vs 累计领取 <i>/ CUMULATIVE</i></p>
+                <h3 class="chart-card__title" id="chart-title">钱，什么时候回来？</h3>
+              </div>
+              <ul class="legend" aria-label="图例">
+                <li><span class="swatch swatch--paid" aria-hidden="true"></span>累计缴费</li>
+                <li><span class="swatch swatch--got" aria-hidden="true"></span>累计领取</li>
+                <li><span class="swatch swatch--be" aria-hidden="true"></span>回本点</li>
+                <li><span class="swatch swatch--danger" aria-hidden="true"></span>AI / 缺口</li>
+              </ul>
+            </div>
+
+            <div class="chart" id="chart" tabindex="0" role="img" aria-describedby="chart-help" aria-label="累计缴费与累计领取曲线图">
+              <svg class="chart__svg" id="chart-svg" aria-hidden="true" focusable="false"></svg>
+              <div class="chart__bg" id="chart-empty" hidden>
+                <p class="chart__empty-title">无有效缴费</p>
+                <p class="chart__empty-sub">没有曲线，也没有交点。把退休年龄调到当前年龄之后，再来和精算师算账。</p>
+              </div>
+              <div class="chart__cursor" id="chart-cursor" hidden aria-hidden="true">
+                <span class="chart__cursor-line"></span>
+                <span class="chart__cursor-dot chart__cursor-dot--paid" id="cursor-dot-paid"></span>
+                <span class="chart__cursor-dot chart__cursor-dot--got" id="cursor-dot-got"></span>
+              </div>
+              <div class="chart__tip" id="chart-tip" hidden aria-hidden="true"></div>
+            </div>
+
+            <figcaption class="chart-card__foot">
+              <span id="chart-help">悬停或点按图表，读取任意年龄的累计金额；聚焦图表后可用 ← → 逐岁移动，Esc 收起。</span>
+              <span class="chart-card__fine">按简化模型累计 · 不含通胀与收益</span>
+            </figcaption>
+          </figure>
+
+          <aside class="verdict" aria-labelledby="verdict-title">
+            <span class="verdict__mark" aria-hidden="true">“</span>
+            <p class="eyebrow" id="verdict-title">判词 <i>/ THE VERDICT</i></p>
+            <blockquote class="verdict__quote">
+              <p id="verdict-lead">你将在 73.8 岁回本，预期寿命是 82.0 岁。盈余 8.3 年：足够把年轻时没空做的事做一遍，也足够精算师把预算改小一点。</p>
+              <p id="verdict-coda">AI 在 38 岁替你省下了 ¥13.2 万的缴费，也顺手替你省下了每月 ¥3,520 的养老金。</p>
+            </blockquote>
+            <p class="verdict__sign" id="verdict-sign">— 精算师（正在被优化）</p>
+            <div class="verdict__note">
+              <p class="eyebrow">AI 注记 <i>/ THE AUTOMATION NOTE</i></p>
+              <p id="ai-note">相对不优化（aiYears = 0）：少缴 ¥13.2 万、月领少 ¥3,520；回本年龄不变，仍为 73.8 岁。若按“少缴仍足额月领”的账面口径，回本年龄会推迟 10.1 年。</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 时间轴 -->
+      <section class="section timeline-sec wrap" id="timeline" aria-labelledby="timeline-title">
+        <header class="section-head">
+          <div class="section-head__index" aria-hidden="true">02</div>
+          <div class="section-head__main">
+            <p class="eyebrow">一生 <i>/ A LIFE, IN FIVE NUMBERS</i></p>
+            <h2 id="timeline-title">从入场，<em>到退场</em>。</h2>
+          </div>
+          <p class="section-head__note">按年龄自动排序。AI、退休、回本、寿终——每个节点都只是模型里的一个数，除了你。</p>
+        </header>
+
+        <div class="timeline">
+          <ol class="timeline__list" id="timeline-list" aria-label="按年龄排序的人生节点"></ol>
+          <p class="timeline__note" id="timeline-note"></p>
+        </div>
+      </section>
+
+      <!-- 命运账单入口 -->
+      <section class="bill-band wrap" aria-labelledby="bill-band-title">
+        <div class="bill-band__inner">
+          <div class="bill-band__copy">
+            <p class="eyebrow">03 / 命运账单 <i>/ THE BILL OF FATE</i></p>
+            <h2 id="bill-band-title">把余生，<em>开成一张账单</em>。</h2>
+            <p class="bill-band__text">1080 × 1440 海报，写清你的数字、判词与公式，落一枚红色“已核算”。可下载，可复制，不可申诉。</p>
+            <button class="btn btn--primary btn--large" type="button" data-open-bill>
+              <span>打开命运账单</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="bill-band__seal" aria-hidden="true">
+            <svg class="seal" viewBox="0 0 220 220" focusable="false">
+              <defs>
+                <path id="seal-arc-band" d="M110,110 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/>
+              </defs>
+              <circle cx="110" cy="110" r="101" fill="none" stroke="currentColor" stroke-width="4.5"/>
+              <circle cx="110" cy="110" r="88" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <text class="seal__arc" font-size="13.5" letter-spacing="3.1"><textPath href="#seal-arc-band" startOffset="50%" text-anchor="middle">BREAKEVEN · 已核算 · 回本 ·</textPath></text>
+              <text class="seal__main" x="110" y="116" text-anchor="middle" font-size="38">已核算</text>
+              <text class="seal__sub" x="110" y="139" text-anchor="middle" font-size="10.5" letter-spacing="2">AUDITED · YK-2026</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="assumptions">
+      <div class="wrap footer__grid">
+        <details class="assumptions" id="assumption-details">
+          <summary class="assumptions__summary">
+            <span class="assumptions__title">模型假设 <i>/ ASSUMPTIONS</i><span class="assumptions__toggle" aria-hidden="true"></span></span>
+            <span class="assumptions__sub">精算假设 · 点击展开公式</span>
+          </summary>
+          <div class="assumptions__body">
+            <p class="assumptions__lead">精算假设 <i>/ ACTUARIAL ASSUMPTIONS</i></p>
+            <p class="assumptions__intro">简化模型：忽略工资增长、投资收益、政策变动与通胀。页面上的每个数字都由下列公式直接计算，没有查表，也没有秘密参数。</p>
+            <ol class="formulas">
+              <li><span class="formulas__no">01</span><span class="formulas__label">距退休年数</span><code>yearsToRetire = max(0, retireAge − age)</code></li>
+              <li><span class="formulas__no">02</span><span class="formulas__label">有效缴费年数</span><code>contributionYears = aiYears &gt; 0 ? min(yearsToRetire, aiYears) : yearsToRetire</code></li>
+              <li><span class="formulas__no">03</span><span class="formulas__label">累计缴费</span><code>totalContributed = monthly × 12 × contributionYears</code></li>
+              <li><span class="formulas__no">04</span><span class="formulas__label">折后月领</span><code>effectiveMonthlyPension = (aiYears &gt; 0 &amp;&amp; aiYears &lt; yearsToRetire) ? pension × (contributionYears ÷ yearsToRetire) : pension</code></li>
+              <li><span class="formulas__no">05</span><span class="formulas__label">回本所需年数</span><code>paybackYears = totalContributed ÷ (effectiveMonthlyPension × 12)</code></li>
+              <li><span class="formulas__no">06</span><span class="formulas__label">回本年龄</span><code>breakevenAge = retireAge + paybackYears</code></li>
+              <li><span class="formulas__no">07</span><span class="formulas__label">寿命差额</span><code>shortfallYears = life − breakevenAge</code><span class="formulas__comment">正数为盈余，负数为缺口。</span></li>
+              <li><span class="formulas__no">08</span><span class="formulas__label">回本推迟（仅展示）</span><code>delayYears = breakevenAge − (retireAge + totalContributed ÷ (pension × 12))</code><span class="formulas__comment">仅在折后月领被折减时大于 0；是相对“少缴但仍足额月领”的账面口径，不是与 aiYears = 0 的差。</span></li>
+            </ol>
+            <p class="assumptions__fine"><strong>边界：</strong>contributionYears ≤ 0（即 retireAge ≤ age）时没有有效缴费，模型不计算回本年龄，相关字段为空，页面显示“无解 / 无有效缴费”，绝不除以零。aiYears = 0 表示不会被 AI 优化，按缴满至退休、足额月领计算；aiYears ≥ 距退休年数时视同未提前优化，不折减月领。</p>
+            <p class="assumptions__fine"><strong>关于“回本年龄延后”：</strong>按本模型的折减规则，少缴与折后月领同比例缩水，因此相对“不被优化”（aiYears = 0），回本年龄不变；变化的是累计缴费、月领金额与寿终时多领/少领的绝对金额。页面的“回本推迟”只用于量化折减本身，对照的是“只缴了这些年、却仍足额月领”的账面假设。</p>
+          </div>
+        </details>
+
+        <div class="footer__col">
+          <h3 class="footer__title">关于 <i>/ ABOUT</i></h3>
+          <p>“回本 / BREAKEVEN”是一张会动的私人财务账单：用养老金精算的简化模型，算一算你缴出去的钱，几岁才能领回来。黑色幽默，严肃算术。</p>
+          <p>零依赖、零外链、零上传。所有计算、图表、海报都在你的浏览器里完成。</p>
+        </div>
+
+        <div class="footer__col">
+          <h3 class="footer__title">免责声明 <i>/ DISCLAIMER</i></h3>
+          <p>娱乐性讽刺工具，不构成任何投资、保险、退休或财务建议。模型不考虑通胀、工资增长、投资收益、政策变化、生存概率、领取上限与税负，真实养老金制度远比这复杂。</p>
+          <p>如果数字让你不舒服，请记住：这不是你的财务规划，只是算术开的一个玩笑。</p>
+        </div>
+      </div>
+      <div class="wrap footer__base">
+        <span>© <span id="year-now">2026</span> 回本 / BREAKEVEN</span>
+        <span>MODEL / YK-2026</span>
+        <span>零依赖 · 零外链 · 数据只留在本机</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <p class="sr-only" id="live-region" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <!-- 命运账单浮层 -->
+  <div class="modal" id="bill-modal" hidden>
+    <div class="modal__backdrop" data-close-bill></div>
+    <div class="bill-dialog" id="bill-dialog" role="dialog" aria-modal="true" aria-labelledby="bill-title" aria-describedby="bill-desc" tabindex="-1">
+      <div class="bill-dialog__bar">
+        <span class="bill-dialog__bar-label">STATEMENT / <span id="bill-bar-no">YK-2026-0000</span></span>
+        <button class="bill-dialog__close" id="bill-close" type="button" aria-label="关闭命运账单">
+          <span class="bill-dialog__esc" aria-hidden="true">ESC</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="bill-dialog__body">
+        <div class="bill-dialog__panel">
+          <p class="eyebrow">命运账单 <i>/ THE BILL OF FATE</i></p>
+          <h2 id="bill-title">请查收：<br>你余生的应付账款。</h2>
+          <p class="bill-dialog__desc" id="bill-desc">填一个抬头，生成一张 1080 × 1440 的账单海报。所有计算与绘制都在本机完成，不上传任何内容。</p>
+
+          <div class="bill-form">
+            <label class="bill-form__label" for="bill-name">账单抬头 <span>选填 · 最多 20 字</span></label>
+            <input class="bill-form__input" id="bill-name" type="text" maxlength="20" placeholder="写给谁看？" autocomplete="off" spellcheck="false" aria-describedby="bill-name-help">
+            <p class="bill-form__help" id="bill-name-help">留空则写作“不愿具名的缴费人”。</p>
+          </div>
+
+          <div class="bill-dialog__actions">
+            <button class="btn btn--primary btn--large" id="bill-download" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5V10M4.8 7 8 10.2 11.2 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>下载 PNG 海报</span>
+            </button>
+            <button class="btn btn--ghost" id="bill-copy" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="7" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              <span>复制摘要</span>
+            </button>
+          </div>
+          <p class="bill-dialog__status" id="bill-status" role="status" aria-live="polite"></p>
+
+          <div class="copy-fallback" id="copy-fallback" hidden>
+            <label for="copy-text">自动复制没有成功。请手动全选并复制下面这段摘要：</label>
+            <textarea id="copy-text" readonly rows="8" spellcheck="false"></textarea>
+          </div>
+
+          <dl class="bill-facts" aria-label="账单关键数字">
+            <div><dt>回本年龄</dt><dd id="bill-fact-age">73.8 岁</dd></div>
+            <div><dt>累计缴费</dt><dd id="bill-fact-paid">¥211,200</dd></div>
+            <div><dt>折后月领</dt><dd id="bill-fact-monthly">¥1,280</dd></div>
+            <div><dt>寿命差额</dt><dd id="bill-fact-margin">+8.3 年 · 盈余</dd></div>
+          </dl>
+
+          <div class="bill-formula">
+            <p class="eyebrow">公式摘要 <i>/ THE ARITHMETIC</i></p>
+            <p id="bill-formula-text">回本年龄 = 退休年龄 + 累计缴费 ÷（折后月领 × 12）</p>
+          </div>
+
+          <p class="bill-dialog__fine">娱乐性讽刺工具，不构成任何建议。账单编号由当前参数生成，日期为今天。</p>
+        </div>
+
+        <div class="bill-dialog__preview">
+          <div class="poster-frame" id="poster-frame">
+            <canvas id="poster-canvas" width="1080" height="1440" role="img" aria-label="命运账单海报预览">当前浏览器不支持 Canvas，无法预览海报；可直接使用“复制摘要”。</canvas>
+            <div class="bill-seal" id="bill-seal" aria-hidden="true">
+              <svg viewBox="0 0 220 220" focusable="false">
+                <defs>
+                  <path id="seal-arc-modal" d="M110,110 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/>
+                </defs>
+                <circle cx="110" cy="110" r="101" fill="none" stroke="currentColor" stroke-width="4.5"/>
+                <circle cx="110" cy="110" r="88" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <text class="seal__arc" font-size="13.5" letter-spacing="3.1"><textPath href="#seal-arc-modal" startOffset="50%" text-anchor="middle">BREAKEVEN · 已核算 · 回本 ·</textPath></text>
+                <text class="seal__main" x="110" y="116" text-anchor="middle" font-size="38">已核算</text>
+                <text class="seal__sub" x="110" y="139" text-anchor="middle" font-size="10.5" letter-spacing="2">AUDITED · YK-2026</text>
+              </svg>
+            </div>
+          </div>
+          <p class="poster-caption"><span>预览</span><span>1080 × 1440 · PNG</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
